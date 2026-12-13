@@ -1,0 +1,12 @@
+# Changelog
+
+## 1.0.0 (2026-12-13)
+- First version: NgcFarm module **Restocker** (Modules list, module menu, `/restock`).
+- Your own list (empty at first): add by drop, Shift-click, name or ID; Target per item; edit, order, remove.
+- Preview: bags, bank (live / last visit / game count), missing, what the open vendor sells and costs, why not.
+- Take from bank (off by default; automatically when the bank opens or by button): bank, bank tabs,
+  Reagent Bank, Warband bank; one confirmed move at a time; stops when the bank closes.
+- Buy at vendors (off by default): only on a click on Buy; bundles, stock, gold and bag space limits;
+  never currency items; result checked in the bags.
+- Restocker window beside the bank / vendor, Shift-drag, X closes it for that visit.
+- Data in NgcFarmDB.modules.restocker (account); Active per character.
