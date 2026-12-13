@@ -116,8 +116,10 @@ local NOTE_HEX = {stocked = GREEN_HEX, notInBank = ORANGE_HEX, bankShort = ORANG
 function UI.NoteCell(row)
     local key = row.note
     if not key then
-        if row.missing > 0 and row.buy > 0 then return hex(GOLD_HEX, 'Buy ' .. row.buy) end
-        if row.missing > 0 and row.fromBank > 0 and R.UseBank() then return hex(GOLD_HEX, 'Take ' .. row.fromBank .. ' from bank') end
+        local inBank = (row.bank or 0) > 0 and hex(DIM_HEX, (' · in bank: %d'):format(row.bank)) or ''
+        if row.missing > 0 and row.buy > 0 then return hex(GOLD_HEX, 'Buy ' .. row.buy) .. inBank end
+        if row.missing > 0 and row.fromBank > 0 and R.UseBank() and not R.merchantOpen then return hex(GOLD_HEX, 'Take ' .. row.fromBank .. ' from bank') end
+        if row.missing > 0 and (row.bank or 0) > 0 then return hex(GOLD_HEX, ('In bank: %d'):format(row.bank)) end
         return ''
     end
     return hex(NOTE_HEX[key] or 'e0e0e0', R.NoteText(key))
@@ -144,6 +146,7 @@ local function vendorTip(row)
     local lines = {('Price: %s for %d.'):format(R.MoneyText(o.price), o.bundle),
         o.available >= 0 and ('In stock: %d.'):format(o.available * o.bundle) or 'Unlimited stock.'}
     if row.buy > 0 then lines[#lines + 1] = ('Buy buys %d for %s.'):format(row.buy, R.MoneyText(row.cost)) end
+    if (row.bank or 0) > 0 then lines[#lines + 1] = ('Your bank has %d (only shown: buying is not held back).'):format(row.bank) end
     for _, n in ipairs(row.notes) do lines[#lines + 1] = {R.NoteText(n) .. '.', warn = true} end
     if o.bundle > 1 then lines[#lines + 1] = 'Sold in bundles: the last one may go a little over the target.' end
     return 'Vendor', lines
@@ -435,7 +438,6 @@ function UI.Paint()
     if not page or try(page, 'IsVisible') == false then return end
     for key, t in pairs(page.toggles) do t:SetChecked(t.get()); try(t, 'Paint') end
     setEnabled(page.toggles.bankAuto, R.UseBank())
-    setEnabled(page.toggles.bankFirst, R.UseBank() and R.UseVendor())
     local plan = R.Plan()
     paintRows(page, plan)
     local a = UI.Actions(plan)
@@ -461,8 +463,6 @@ local SETTINGS = {
         tip = {'On: opening the bank takes what is missing.', 'Off: only the Take from bank button does.'}},
     {key = 'useVendor', text = 'Buy at vendors', get = R.UseVendor, set = R.SetUseVendor,
         tip = {'At a vendor that sells items from your list, Buy buys the missing pieces.', 'Only when you click Buy. Never items that cost currency.'}},
-    {key = 'bankFirst', text = 'Buy only what the bank lacks', get = R.BankFirst, set = R.SetBankFirst,
-        tip = {'Pieces your bank holds are not bought (needs Take from bank).', 'Off: buys everything missing from your bags.'}},
     {key = 'window', text = 'Window at bank and vendors', get = R.WindowOn, set = R.SetWindow,
         tip = {'Opens the Restocker window beside the bank or vendor', 'when something on your list is missing. Shift-drag moves it.'}},
     {key = 'report', text = 'Report in chat', get = R.ReportOn, set = R.SetReport,
@@ -482,8 +482,8 @@ function UI.Build(page)
 
     -- settings: two rows of switches
     page.toggles = {}
-    local spots = {{22, -70}, {250, -70}, {560, -70}, {760, -70}, {22, -100}, {250, -100}, {560, -100}}
-    local widths = {150, 240, 130, 200, 170, 120, 170}
+    local spots = {{22, -70}, {250, -70}, {560, -70}, {22, -100}, {250, -100}, {560, -100}}
+    local widths = {150, 240, 130, 170, 120, 170}
     for i, s in ipairs(SETTINGS) do
         local x, y = spots[i][1], spots[i][2]
         label(page, s.text, x, y - 4, widths[i], 13)

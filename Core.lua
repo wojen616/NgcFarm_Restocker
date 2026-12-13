@@ -14,12 +14,12 @@ local addonName, ns = ...
 --    and what it costs; only a click on it buys (BuyMerchantItem from that click). Never on its own.
 --    Buys up to the target: whole bundles of what the vendor sells, limited by its stock, your gold
 --    and your free bag space. Items that cost currency or other items are never bought.
---  * Buy only what the bank lacks (on by default): the pieces the bank has (when Take from bank is
---    on) are not bought.
+--  * Buying is never held back by the bank: Buy buys everything missing from your bags; what the
+--    bank holds is only shown next to it ("in bank: N").
 -- Settings, the list and the window position are kept for the account (NgcFarmDB.modules.restocker,
 -- the NgcFarm module pattern); per character: Active on this character and what the bank held at
 -- the last visit (NgcFarmDB.modules.restocker.chars["First-Surname"] / ["Name-Realm"]).
-local R = {VERSION = '1.0.0'}
+local R = {VERSION = '1.1.0'}
 ns.R = R
 _G.NgcFarmRestocker = R
 
@@ -115,7 +115,7 @@ local function clean(m)
     m.useBank = m.useBank == true             -- Take from bank: off unless turned on
     m.bankAuto = m.bankAuto ~= false          -- ... automatically when the bank opens: on unless turned off
     m.useVendor = m.useVendor == true         -- Buy at vendors: off unless turned on
-    m.bankFirst = m.bankFirst ~= false        -- Buy only what the bank lacks: on unless turned off
+    m.bankFirst = nil                         -- 1.1.0: removed (the bank never holds back buying)
     m.window = m.window ~= false              -- Show the window at the bank and vendors
     m.report = m.report ~= false              -- a chat line after each run / purchase
     if type(m.windowPos) ~= 'table' then m.windowPos = {} end
@@ -143,13 +143,12 @@ function R.Items() return R.ModuleDB().items end
 function R.UseBank() return R.ModuleDB().useBank == true end
 function R.BankAuto() return R.ModuleDB().bankAuto ~= false end
 function R.UseVendor() return R.ModuleDB().useVendor == true end
-function R.BankFirst() return R.ModuleDB().bankFirst ~= false end
 function R.WindowOn() return R.ModuleDB().window ~= false end
 function R.ReportOn() return R.ModuleDB().report ~= false end
 function R.Active() return R.CharDB().off ~= true end
 local function setter(key) return function(on) R.ModuleDB()[key] = on and true or false; R.Changed('settings') end end
 R.SetUseBank, R.SetBankAuto, R.SetUseVendor = setter('useBank'), setter('bankAuto'), setter('useVendor')
-R.SetBankFirst, R.SetWindow, R.SetReport = setter('bankFirst'), setter('window'), setter('report')
+R.SetWindow, R.SetReport = setter('window'), setter('report')
 function R.SetActive(on) R.CharDB().off = (not on) and true or nil; R.Changed('settings') end
 
 function R.Find(id)
@@ -473,8 +472,8 @@ end
 
 ---------------------------------------------------------------------------------------------
 -- The plan: one row per listed item, for the page, the window, Take from bank and Buy.
--- row = {id, target, bags, bank, bankFrom ('live'|'seen'|'count'), missing, fromBank (the bank
---   covers), need (left to buy), offer, buy (pieces the Buy button buys), cost, note, notes{}}
+-- row = {id, target, bags, bank, bankFrom ('live'|'seen'|'count'), missing, fromBank (Take from bank
+--   would move), need (left to buy = missing: the bank never holds back buying), offer, buy (pieces the Buy button buys), cost, note, notes{}}
 ---------------------------------------------------------------------------------------------
 R.NOTES = {
     stocked = 'Stocked',
@@ -496,7 +495,7 @@ function R.Money() return GetMoney and num(GetMoney()) or 0 end
 function R.Plan(bags, offers)
     bags = bags or R.ScanBags()
     offers = offers or R.MerchantOffers()
-    local useBank, useVendor, bankFirst = R.UseBank(), R.UseVendor(), R.BankFirst()
+    local useBank = R.UseBank()
     local money, taken, rows = R.Money(), {}, {}
     local bankScan = R.bankOpen and R.ScanBank() or nil
     local plan = {rows = rows, bags = bags, buyCount = 0, cost = 0, missing = 0, bankable = 0, money = money}
@@ -506,7 +505,7 @@ function R.Plan(bags, offers)
         local row = {id = e.id, target = e.target, bags = have, bank = bank, bankFrom = from, notes = {},
             missing = math.max(0, e.target - have), buy = 0, cost = 0, offer = offers[e.id]}
         row.fromBank = (useBank and bank) and math.min(row.missing, bank) or 0
-        row.need = row.missing - ((useBank and bankFirst) and row.fromBank or 0)
+        row.need = row.missing
         plan.missing = plan.missing + row.missing
         plan.bankable = plan.bankable + row.fromBank
         local o = row.offer

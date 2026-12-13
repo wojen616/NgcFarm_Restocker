@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0 (2026-12-13)
+- The bank no longer holds back buying: Buy buys everything missing from your bags; what the bank
+  holds is only shown (*Buy N · in bank: M*, *In bank: M*, vendor tooltip). Setting *Buy only what the
+  bank lacks* removed (its saved value is dropped).
+
 ## 1.0.0 (2026-12-13)
 - First version: NgcFarm module **Restocker** (Modules list, module menu, `/restock`).
 - Your own list (empty at first): add by drop, Shift-click, name or ID; Target per item; edit, order, remove.

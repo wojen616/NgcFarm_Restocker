@@ -18,7 +18,8 @@ The list is **empty** at first: nothing is added for you.
   Target 0 keeps the item on the list without restocking it.
 - **Preview** per item: **Bags** (all carried bags), **Bank** (white = the open bank now; gray = what it
   held at your last visit, or what the game counts while it is closed; `?` = unknown), **Missing**,
-  **Vendor** (at an open vendor: pieces Buy buys · cost, or *not sold*, *currency*), **Status**
+  **Vendor** (at an open vendor: pieces Buy buys · cost, or *not sold*, *currency*; what the bank holds never
+  lowers what Buy buys, it is only shown as *in bank: N*), **Status**
   (*Stocked*, *Take N from bank*, *Buy N*, *Not in your bank*, *Not sold by this vendor*, *Not enough
   gold*, *Not enough bag space*, *Vendor stock too low*, *Costs currency or items: buy it by hand*...).
 
@@ -29,7 +30,6 @@ The list is **empty** at first: nothing is added for you.
 | Take from bank | off | While the bank is open, missing pieces move from the bank into your bags. |
 | Automatically when the bank opens | on | Opening the bank takes them; off = only the **Take from bank** button. |
 | Buy at vendors | off | At a vendor, **Buy** buys the missing pieces. Only when you click. |
-| Buy only what the bank lacks | on | Pieces your bank holds are not bought (with Take from bank on). |
 | Window at bank and vendors | on | The Restocker window opens beside the bank / vendor when something is missing. |
 | Report in chat | on | One line after each Take from bank / Buy. |
 | Active on this character | on | Off: no automatic bank moves and no window on this character. |

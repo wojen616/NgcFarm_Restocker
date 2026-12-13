@@ -272,7 +272,7 @@ test('default list is empty, settings default, saved in NgcFarmDB', function()
     NgcFarmDB = {}; std(); load()
     local m = NgcFarmDB.modules.restocker
     assert(m and #m.items == 0, 'no example items')
-    assert(m.useBank == false and m.useVendor == false and m.bankAuto == true and m.bankFirst == true and m.window == true)
+    assert(m.useBank == false and m.useVendor == false and m.bankAuto == true and m.bankFirst == nil and m.window == true)
     assert(#R.Plan().rows == 0)
     local ok, why = R.TakeFromBank(); assert(not ok and why:find('Take from bank'), why)
     R.SetUseBank(true); R.SetUseVendor(true)
@@ -481,12 +481,14 @@ test('vendor: not enough gold, bags full, max per purchase, bank first', functio
     assert(#bought == 2 and bought[1].q == 20 and bought[2].q == 10, 'split by max per purchase')
     event('BAG_UPDATE_DELAYED')
     assert(R.last.total == 30 and R.last.notes[5140] == 'gold')
-    -- bank first: Blinding Powder in the bank (8) is not bought when Take from bank is on
+    -- the bank never holds back buying (1.1.0): Blinding Powder in the bank (8) is only shown
     money = 100000
     R.SetUseBank(true)
     plan = R.Plan()
-    assert(row(plan, 5530).fromBank == 8 and row(plan, 5530).need == 2 and row(plan, 5530).buy == 2, row(plan, 5530).buy)
-    R.SetBankFirst(false)
+    assert(row(plan, 5530).bank == 8 and row(plan, 5530).need == 10 and row(plan, 5530).buy == 10, row(plan, 5530).buy)
+    local note = R.UI.NoteCell(row(plan, 5530))
+    assert(note:find('Buy 10', 1, true) and note:find('in bank: 8', 1, true), note)
+    R.SetUseBank(false)
     assert(row(R.Plan(), 5530).buy == 10)
     -- bags full: buys what fits (15 free slots after 30 powder? backpack 16: 2 used -> 14 * 20)
     local full = {}
@@ -532,22 +534,24 @@ test('UI: page builds standalone and paints; window at bank and vendor; module r
     openVendor({{id = 5140, price = 25}})
     local w = NgcFarmRestockerWindow
     assert(w and w.shown and w.mode == 'merchant', 'window at the vendor')
-    assert(w.action:GetText():find('Buy 13', 1, true), w.action:GetText())   -- bank has 3 (bank first)
-    assert(page.list.rows[1].shown and page.list.rows[1].vendor:GetText():find('13', 1, true))
+    assert(w.action:GetText():find('Buy 16', 1, true), w.action:GetText())   -- bank has 3: only shown
+    assert(page.list.rows[1].shown and page.list.rows[1].vendor:GetText():find('16', 1, true))
+    assert(page.list.rows[1].note:GetText():find('in bank: 3', 1, true), page.list.rows[1].note:GetText())
     w.action.scripts.OnClick(w.action)
     event('BAG_UPDATE_DELAYED'); flush(5)
-    assert(count(5140, CARRIED) == 17, count(5140, CARRIED))
+    assert(count(5140, CARRIED) == 20, count(5140, CARRIED))
     closeVendor()
     assert(not w.shown, 'closed with the vendor')
+    R.SetTarget(5140, 25)
     openBank()
     assert(w.shown and w.mode == 'bank' and w.action:GetText():find('Take 3', 1, true), w.action:GetText())
     w.close.scripts.OnClick(w.close)
     assert(not w.shown)
     R.UI.Slash('bank'); flush(20)
-    assert(count(5140, CARRIED) == 20 and not w.shown)
+    assert(count(5140, CARRIED) == 23 and not w.shown)
     closeBank()
     R.UI.Slash('list')
-    assert(lastChat():find('Flash Powder: 20/20', 1, true), lastChat())
+    assert(lastChat():find('Flash Powder: 23/25', 1, true), lastChat())
 end)
 
 local passed, failed = 0, {}
