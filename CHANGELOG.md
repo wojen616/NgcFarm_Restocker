@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1 (2026-12-21)
+- Clearer tooltips: *Buy at vendors* names the *Buy missing* button, *Window at bank and vendors* in one
+  sentence, the bank note in the vendor tooltip. No behaviour changes.
+
 ## 1.1.0 (2026-12-13)
 - The bank no longer holds back buying: Buy buys everything missing from your bags; what the bank
   holds is only shown (*Buy N · in bank: M*, *In bank: M*, vendor tooltip). Setting *Buy only what the

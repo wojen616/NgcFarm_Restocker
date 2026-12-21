@@ -19,7 +19,7 @@ local addonName, ns = ...
 -- Settings, the list and the window position are kept for the account (NgcFarmDB.modules.restocker,
 -- the NgcFarm module pattern); per character: Active on this character and what the bank held at
 -- the last visit (NgcFarmDB.modules.restocker.chars["First-Surname"] / ["Name-Realm"]).
-local R = {VERSION = '1.1.0'}
+local R = {VERSION = '1.1.1'}
 ns.R = R
 _G.NgcFarmRestocker = R
 
@@ -480,7 +480,7 @@ R.NOTES = {
     notInBank = 'Not in your bank',
     bankShort = 'Bank has only part of it',
     notSold = 'Not sold by this vendor',
-    currency = 'Costs currency or items: buy it by hand',
+    currency = 'Costs currency or items: buy it yourself',
     unavailable = 'This vendor will not sell it to you',
     stock = 'Vendor stock too low',
     gold = 'Not enough gold',

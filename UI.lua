@@ -146,7 +146,7 @@ local function vendorTip(row)
     local lines = {('Price: %s for %d.'):format(R.MoneyText(o.price), o.bundle),
         o.available >= 0 and ('In stock: %d.'):format(o.available * o.bundle) or 'Unlimited stock.'}
     if row.buy > 0 then lines[#lines + 1] = ('Buy buys %d for %s.'):format(row.buy, R.MoneyText(row.cost)) end
-    if (row.bank or 0) > 0 then lines[#lines + 1] = ('Your bank has %d (only shown: buying is not held back).'):format(row.bank) end
+    if (row.bank or 0) > 0 then lines[#lines + 1] = ('Your bank has %d (shown only: Buy missing does not wait for it).'):format(row.bank) end
     for _, n in ipairs(row.notes) do lines[#lines + 1] = {R.NoteText(n) .. '.', warn = true} end
     if o.bundle > 1 then lines[#lines + 1] = 'Sold in bundles: the last one may go a little over the target.' end
     return 'Vendor', lines
@@ -462,9 +462,9 @@ local SETTINGS = {
     {key = 'bankAuto', text = 'Automatically when the bank opens', get = R.BankAuto, set = R.SetBankAuto,
         tip = {'On: opening the bank takes what is missing.', 'Off: only the Take from bank button does.'}},
     {key = 'useVendor', text = 'Buy at vendors', get = R.UseVendor, set = R.SetUseVendor,
-        tip = {'At a vendor that sells items from your list, Buy buys the missing pieces.', 'Only when you click Buy. Never items that cost currency.'}},
+        tip = {'At a vendor that sells items from your list, Buy missing buys what is missing.', 'Only when you click it. Never items that cost currency or other items.'}},
     {key = 'window', text = 'Window at bank and vendors', get = R.WindowOn, set = R.SetWindow,
-        tip = {'Opens the Restocker window beside the bank or vendor', 'when something on your list is missing. Shift-drag moves it.'}},
+        tip = {'Opens beside the bank or a vendor when something on your list is missing.', 'Shift-drag moves it.'}},
     {key = 'report', text = 'Report in chat', get = R.ReportOn, set = R.SetReport,
         tip = {'One line in your chat after each Take from bank and Buy.', 'Only you see it.'}},
     {key = 'active', text = 'Active on this character', get = R.Active, set = R.SetActive,
