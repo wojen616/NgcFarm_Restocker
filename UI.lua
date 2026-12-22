@@ -468,7 +468,7 @@ local SETTINGS = {
     {key = 'report', text = 'Report in chat', get = R.ReportOn, set = R.SetReport,
         tip = {'One line in your chat after each Take from bank and Buy.', 'Only you see it.'}},
     {key = 'active', text = 'Active on this character', get = R.Active, set = R.SetActive,
-        tip = {'Off: no automatic bank moves and no window on this character.', 'The list is shared by all your characters.'}},
+        tip = {'Off: no automatic bank moves and no window on this character.', 'Each character has its own list and settings.'}},
 }
 function UI.Build(page)
     UI.page = page

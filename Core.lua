@@ -16,10 +16,10 @@ local addonName, ns = ...
 --    and your free bag space. Items that cost currency or other items are never bought.
 --  * Buying is never held back by the bank: Buy buys everything missing from your bags; what the
 --    bank holds is only shown next to it ("in bank: N").
--- Settings, the list and the window position are kept for the account (NgcFarmDB.modules.restocker,
--- the NgcFarm module pattern); per character: Active on this character and what the bank held at
--- the last visit (NgcFarmDB.modules.restocker.chars["First-Surname"] / ["Name-Realm"]).
-local R = {VERSION = '1.1.1'}
+-- Each character has its own list, settings and what the bank held at the last visit
+-- (NgcFarmDB.modules.restocker.chars["First-Surname"] / ["Name-Realm"], the NgcFarm module pattern);
+-- only the window position is kept for the account.
+local R = {VERSION = '1.2.0'}
 ns.R = R
 _G.NgcFarmRestocker = R
 
@@ -102,26 +102,54 @@ function R.CharKey()
 end
 
 local cleaned = setmetatable({}, {__mode = 'k'})
-local function clean(m)
+local SETTINGS = {'useBank', 'bankAuto', 'useVendor', 'window', 'report'}
+local function cleanItems(list)
     local items, seen = {}, {}
-    for _, e in ipairs(type(m.items) == 'table' and m.items or {}) do
+    for _, e in ipairs(type(list) == 'table' and list or {}) do
         local id = type(e) == 'table' and tonumber(e.id)
         if id and id > 0 and id == math.floor(id) and not seen[id] then
             seen[id] = true
             items[#items + 1] = {id = id, target = R.ParseCount(e.target) or R.TARGET_DEFAULT}
         end
     end
-    m.items = items                           -- empty unless you added something: no examples
-    m.useBank = m.useBank == true             -- Take from bank: off unless turned on
-    m.bankAuto = m.bankAuto ~= false          -- ... automatically when the bank opens: on unless turned off
-    m.useVendor = m.useVendor == true         -- Buy at vendors: off unless turned on
-    m.bankFirst = nil                         -- 1.1.0: removed (the bank never holds back buying)
-    m.window = m.window ~= false              -- Show the window at the bank and vendors
-    m.report = m.report ~= false              -- a chat line after each run / purchase
+    return items
+end
+-- Up to 1.1.1 one list and one set of settings served the whole account. 1.2.0 gives them to the
+-- characters: every known character keeps the settings, and the list goes to the characters that
+-- have used the bank with it (a saved bank visit). If there is none, m.old keeps both for the first
+-- character that logs in.
+local function migrate(m)
+    local items, given = cleanItems(m.items), false
+    local function give(c, withItems)
+        for _, k in ipairs(SETTINGS) do if c[k] == nil then c[k] = m[k] end end
+        if withItems and c.items == nil then c.items = cleanItems(items); given = true end
+    end
+    for _, c in pairs(m.chars) do
+        if type(c) == 'table' then give(c, c.bankAt ~= nil) end
+    end
+    if #items > 0 and not given then
+        m.old = {items = items}
+        for _, k in ipairs(SETTINGS) do m.old[k] = m[k] end
+    end
+    m.items, m.bankFirst = nil, nil
+    for _, k in ipairs(SETTINGS) do m[k] = nil end
+end
+local function clean(m)
     if type(m.windowPos) ~= 'table' then m.windowPos = {} end
     if type(m.chars) ~= 'table' then m.chars = {} end
-    m.version = 1
+    if m.version ~= 2 then migrate(m) end
+    m.version = 2
     cleaned[m] = true
+end
+local function cleanChar(c)
+    c.items = cleanItems(c.items)             -- empty unless you added something: no examples
+    c.useBank = c.useBank == true             -- Take from bank: off unless turned on
+    c.bankAuto = c.bankAuto ~= false          -- ... automatically when the bank opens: on unless turned off
+    c.useVendor = c.useVendor == true         -- Buy at vendors: off unless turned on
+    c.window = c.window ~= false              -- Show the window at the bank and vendors
+    c.report = c.report ~= false              -- a chat line after each run / purchase
+    if type(c.bank) ~= 'table' then c.bank = {} end
+    cleaned[c] = true
 end
 function R.ModuleDB()
     local m = API and API.DB and API.DB('restocker') or R._db
@@ -130,23 +158,30 @@ function R.ModuleDB()
     return m
 end
 local scratch = {}                    -- before the character is known
+-- The list, the settings and the last bank visit of the character you play.
 function R.CharDB()
     local m, key = R.ModuleDB(), R.CharKey()
-    if not key then return scratch end
-    if type(m.chars[key]) ~= 'table' then m.chars[key] = {} end
-    local c = m.chars[key]
-    if type(c.bank) ~= 'table' then c.bank = {} end
+    local c = scratch
+    if key then
+        if type(m.chars[key]) ~= 'table' then m.chars[key] = {} end
+        c = m.chars[key]
+        if m.old then
+            for k, v in pairs(m.old) do c[k] = v end
+            m.old, cleaned[c] = nil, nil
+        end
+    end
+    if not cleaned[c] then cleanChar(c) end
     return c
 end
 
-function R.Items() return R.ModuleDB().items end
-function R.UseBank() return R.ModuleDB().useBank == true end
-function R.BankAuto() return R.ModuleDB().bankAuto ~= false end
-function R.UseVendor() return R.ModuleDB().useVendor == true end
-function R.WindowOn() return R.ModuleDB().window ~= false end
-function R.ReportOn() return R.ModuleDB().report ~= false end
+function R.Items() return R.CharDB().items end
+function R.UseBank() return R.CharDB().useBank == true end
+function R.BankAuto() return R.CharDB().bankAuto ~= false end
+function R.UseVendor() return R.CharDB().useVendor == true end
+function R.WindowOn() return R.CharDB().window ~= false end
+function R.ReportOn() return R.CharDB().report ~= false end
 function R.Active() return R.CharDB().off ~= true end
-local function setter(key) return function(on) R.ModuleDB()[key] = on and true or false; R.Changed('settings') end end
+local function setter(key) return function(on) R.CharDB()[key] = on and true or false; R.Changed('settings') end end
 R.SetUseBank, R.SetBankAuto, R.SetUseVendor = setter('useBank'), setter('bankAuto'), setter('useVendor')
 R.SetWindow, R.SetReport = setter('window'), setter('report')
 function R.SetActive(on) R.CharDB().off = (not on) and true or nil; R.Changed('settings') end

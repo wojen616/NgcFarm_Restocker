@@ -34,9 +34,11 @@ The list is **empty** at first: nothing is added for you.
 | Report in chat | on | One line after each Take from bank / Buy. |
 | Active on this character | on | Off: no automatic bank moves and no window on this character. |
 
-The list and settings are kept for the account in `NgcFarmDB.modules.restocker` (NgcFarm's SavedVariables,
-like NgcDestroyer); **Active** and the last bank visit per character (`chars["First-Surname"]` on WoW
-Forever, `"Name-Realm"` elsewhere). Everything survives `/reload` and changing characters.
+**Each character has its own list and settings**, kept with its last bank visit in NgcFarm's SavedVariables
+(`NgcFarmDB.modules.restocker.chars`: `"First-Surname"` on WoW Forever, `"Name-Realm"` elsewhere). A new
+character starts with an empty list and the defaults above. Only the window position is shared.
+The shared list of 1.1.1 and earlier goes to the characters that have opened the bank with it (or, if
+there is none, to the first one that logs in); the other characters start with an empty list.
 
 ## Bank
 

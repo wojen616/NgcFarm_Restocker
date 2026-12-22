@@ -270,7 +270,7 @@ local function test(name, fn) tests[name] = fn; order[#order + 1] = name end
 
 test('default list is empty, settings default, saved in NgcFarmDB', function()
     NgcFarmDB = {}; std(); load()
-    local m = NgcFarmDB.modules.restocker
+    local m = NgcFarmDB.modules.restocker.chars['Ada-Bank']
     assert(m and #m.items == 0, 'no example items')
     assert(m.useBank == false and m.useVendor == false and m.bankAuto == true and m.bankFirst == nil and m.window == true)
     assert(#R.Plan().rows == 0)
@@ -389,10 +389,12 @@ test('take from bank: bags full, cursor busy, inactive character', function()
     assert(R.TakeFromBank() == true and count(5140, CARRIED) == 10, 'the button still works')
     closeBank()
     assert(NgcFarmDB.modules.restocker.chars['Ada-Bank'].off == true)
-    -- another character: active, the same list
+    -- another character: active, its own empty list and default settings
     player, surname = 'Bob', 'Stone'
-    assert(R.Active() and #R.Items() == 1)
+    assert(R.Active() and #R.Items() == 0 and not R.UseBank())
+    R.Add(5530, 7); R.SetUseVendor(true)
     player, surname = 'Ada', 'Bank'
+    assert(#R.Items() == 1 and R.Find(5140) and not R.Find(5530) and R.UseBank() and not R.UseVendor())
     R.SetActive(true)
     -- cursor busy: the run gives up after the timeout
     std({}, {[1] = {id = 5140, n = 20}})
@@ -403,6 +405,38 @@ test('take from bank: bags full, cursor busy, inactive character', function()
     flush(60)
     assert(R.last.reason == 'cursor', tostring(R.last.reason))
     ClearCursor(); closeBank()
+end)
+
+test('the shared list of 1.1.1 moves to the characters', function()
+    local function old(chars)
+        NgcFarmDB = {modules = {restocker = {version = 1, items = {{id = 5530, target = 20}, {id = 5140, target = 15}}, useBank = true,
+            useVendor = true, bankAuto = false, window = true, report = false, windowPos = {x = 3}, chars = chars}}}
+        std(); load()
+        return NgcFarmDB.modules.restocker
+    end
+    -- the character with a saved bank visit gets the list; the other known one only the settings
+    local m = old({['Ada-Bank'] = {bank = {}}, ['Bob-Stone'] = {bank = {[5530] = 64}, bankAt = 5, off = true}})
+    assert(#R.Items() == 0 and R.UseBank() and R.UseVendor() and not R.BankAuto() and not R.ReportOn())
+    assert(m.items == nil and m.useBank == nil and m.old == nil and m.version == 2 and m.windowPos.x == 3)
+    player, surname = 'Bob', 'Stone'
+    assert(#R.Items() == 2 and R.Items()[2].target == 15 and not R.Active() and R.CharDB().bank[5530] == 64)
+    player, surname = 'Eve', 'New'
+    assert(#R.Items() == 0 and not R.UseBank() and R.BankAuto())
+    player, surname = 'Ada', 'Bank'
+    -- two characters used it: separate copies
+    old({['Ada-Bank'] = {bankAt = 1}, ['Bob-Stone'] = {bankAt = 2}})
+    R.SetTarget(5530, 3)
+    player, surname = 'Bob', 'Stone'
+    assert(R.Items()[1].target == 20)
+    player, surname = 'Ada', 'Bank'
+    -- nobody did: the first character that logs in gets it, once; it survives a reload
+    m = old({})
+    R.CharDB()
+    load()
+    assert(#R.Items() == 2 and R.UseBank() and not R.BankAuto() and m.old == nil)
+    player, surname = 'Bob', 'Stone'
+    assert(#R.Items() == 0)
+    player, surname = 'Ada', 'Bank'
 end)
 
 test('special bags: Reagent Bag only for reagents, profession bags by family', function()

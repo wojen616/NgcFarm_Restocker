@@ -2,7 +2,7 @@
 ## Title: NgcFarm Restocker
 ## Notes: NgcFarm module: keeps your supplies (powders, reagents...) at a target: takes missing pieces from the bank and buys them at vendors when you click Buy. Your own list, empty at first.
 ## Author: msngc
-## Version: 1.1.1
+## Version: 1.2.0
 ## Dependencies: NgcFarm
 ## IconTexture: Interface\AddOns\NgcFarm_Restocker\Media\restocker
 ## X-NgcFarm-Module: restocker

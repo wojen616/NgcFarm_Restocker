@@ -11,7 +11,7 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 NGCFARM = pathlib.Path(os.environ.get('NGCFARM', ROOT.parent / 'NgcFarm'))
 HARNESS = NGCFARM / 'tools' / 'test_main_window.lua'
-RUNNER = 'local failed = 0\nfor _, name in ipairs(order) do'
+RUNNER = 'for _, name in ipairs(order) do\n    fresh()'
 
 TEST = r'''
 test('Restocker: page in the NgcFarm window', function()
@@ -38,7 +38,7 @@ test('Restocker: page in the NgcFarm window', function()
     end
     local R = rns.R
     R._events.scripts.OnEvent(R._events, 'PLAYER_LOGIN')
-    assert(NgcFarmDB.modules.restocker and #NgcFarmDB.modules.restocker.items == 0, 'empty list in NgcFarmDB.modules.restocker')
+    assert(NgcFarmDB.modules.restocker and #R.Items() == 0, 'empty list')
     ns.UI:Toggle()
     local panel = ns.UI.panel
     local button
@@ -51,7 +51,7 @@ test('Restocker: page in the NgcFarm window', function()
     assert(R.Add(5140, 20))
     R.UI.Paint()
     assert(page.list.rows[1].missing:GetText():find('15', 1, true), page.list.rows[1].missing:GetText())
-    assert(NgcFarmDB.modules.restocker.items[1].id == 5140)
+    assert(R.Items()[1].id == 5140)
     local sc = ns.Modules.Shortcut and ns.Modules.Shortcut('restocker')
     if sc then
         assert(sc.label == 'Restocker' and sc.action == 'Open restock list' and sc.state == 'ready', 'shortcut')

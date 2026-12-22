@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 (2026-12-22)
+- Restocker works per character: each character has its own list, targets and settings (they were shared
+  by the whole account). The window position stays shared.
+- The old shared list goes to the characters that have opened the bank with it (if there is none, to the
+  first one that logs in); other characters start with an empty list. Known characters keep the settings.
+
 ## 1.1.1 (2026-12-21)
 - Clearer tooltips: *Buy at vendors* names the *Buy missing* button, *Window at bank and vendors* in one
   sentence, the bank note in the vendor tooltip. No behaviour changes.
