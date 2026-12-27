@@ -19,7 +19,7 @@ local addonName, ns = ...
 -- Each character has its own list, settings and what the bank held at the last visit
 -- (NgcFarmDB.modules.restocker.chars["First-Surname"] / ["Name-Realm"], the NgcFarm module pattern);
 -- only the window position is kept for the account.
-local R = {VERSION = '1.2.0'}
+local R = {VERSION = '1.2.1'}
 ns.R = R
 _G.NgcFarmRestocker = R
 

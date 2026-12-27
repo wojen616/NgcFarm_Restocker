@@ -464,7 +464,7 @@ local SETTINGS = {
     {key = 'useVendor', text = 'Buy at vendors', get = R.UseVendor, set = R.SetUseVendor,
         tip = {'At a vendor that sells items from your list, Buy missing buys what is missing.', 'Only when you click it. Never items that cost currency or other items.'}},
     {key = 'window', text = 'Window at bank and vendors', get = R.WindowOn, set = R.SetWindow,
-        tip = {'Opens beside the bank or a vendor when something on your list is missing.', 'Shift-drag moves it.'}},
+        tip = {'Opens beside the bank or a vendor when it has something you are missing.', 'Shift-drag moves it.'}},
     {key = 'report', text = 'Report in chat', get = R.ReportOn, set = R.SetReport,
         tip = {'One line in your chat after each Take from bank and Buy.', 'Only you see it.'}},
     {key = 'active', text = 'Active on this character', get = R.Active, set = R.SetActive,
@@ -557,7 +557,7 @@ function UI.Build(page)
 end
 
 ---------------------------------------------------------------------------------------------
--- The Restocker window: beside the bank or the vendor when something on your list is missing.
+-- The Restocker window: beside the bank or the vendor when it has something missing from your bags.
 -- The rows that need something, the Take from bank / Buy button, Open list. Shift-drag moves it
 -- (the place is kept for the account); X closes it until the next visit.
 ---------------------------------------------------------------------------------------------
@@ -625,12 +625,22 @@ end
 function UI.WindowMessage(text)
     if win and win:IsShown() then win.status:SetText(hex(RED_HEX, text)); win.msgAt = R.Now() end
 end
+-- Does the open bank hold, or the open vendor sell (in stock), something that is missing?
+local function availableHere(plan)
+    for _, row in ipairs(plan.rows) do
+        if row.missing > 0 then
+            if R.bankOpen and (row.bank or 0) > 0 then return true end
+            if R.merchantOpen and row.offer and row.offer.available ~= 0 then return true end
+        end
+    end
+    return false
+end
 -- Should the window be up? bank or vendor open, window on, active, list not empty, and either
--- something is missing or a run / purchase is on.
+-- the bank / vendor has something that is missing or a run / purchase is on.
 function UI.WantWindow(plan)
     if not (R.bankOpen or R.merchantOpen) then return false end
     if not (R.WindowOn() and R.Active()) or #R.Items() == 0 then return false end
-    return plan.missing > 0 or R.bankRun ~= nil or R.pendingBuy ~= nil
+    return R.bankRun ~= nil or R.pendingBuy ~= nil or availableHere(plan)
 end
 function UI.UpdateWindow()
     local plan = R.Plan()

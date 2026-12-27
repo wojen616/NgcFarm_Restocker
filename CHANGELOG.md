@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1 (2026-12-27)
+- The Restocker window no longer opens at a bank or vendor that has none of the items you are missing
+  (sold out counts as not having it).
+
 ## 1.2.0 (2026-12-22)
 - Restocker works per character: each character has its own list, targets and settings (they were shared
   by the whole account). The window position stays shared.

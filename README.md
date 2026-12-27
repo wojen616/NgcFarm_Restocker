@@ -30,7 +30,7 @@ The list is **empty** at first: nothing is added for you.
 | Take from bank | off | While the bank is open, missing pieces move from the bank into your bags. |
 | Automatically when the bank opens | on | Opening the bank takes them; off = only the **Take from bank** button. |
 | Buy at vendors | off | At a vendor, **Buy** buys the missing pieces. Only when you click. |
-| Window at bank and vendors | on | The Restocker window opens beside the bank / vendor when something is missing. |
+| Window at bank and vendors | on | The Restocker window opens beside the bank / vendor when it has something you are missing. |
 | Report in chat | on | One line after each Take from bank / Buy. |
 | Active on this character | on | Off: no automatic bank moves and no window on this character. |
 

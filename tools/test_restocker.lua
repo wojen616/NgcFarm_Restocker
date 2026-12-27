@@ -588,6 +588,25 @@ test('UI: page builds standalone and paints; window at bank and vendor; module r
     assert(lastChat():find('Flash Powder: 23/25', 1, true), lastChat())
 end)
 
+test('window only where the bank or vendor has a missing item', function()
+    NgcFarmDB = {}; bought = {}; money = 100000
+    std({[1] = {id = 5530, n = 5}}, {[1] = {id = 3371, n = 5}, [2] = {id = 5530, n = 5}})
+    NgcFarmRestockerWindow = nil
+    load()
+    R.Add(5140, 20); R.Add(5530, 5)                        -- powder missing, blinding powder stocked
+    local function shown() return NgcFarmRestockerWindow ~= nil and NgcFarmRestockerWindow.shown == true end
+    openVendor({{id = 159, price = 1}}); assert(not shown(), 'vendor sells nothing from the list'); closeVendor()
+    openVendor({{id = 5530, price = 1}}); assert(not shown(), 'vendor sells only a stocked item'); closeVendor()
+    openVendor({{id = 5140, price = 25, available = 0}}); assert(not shown(), 'sold out'); closeVendor()
+    openBank(); assert(not shown(), 'bank has nothing missing'); closeBank()
+    openVendor({}); assert(not shown())
+    goods = {{id = 5140, price = 25}}; event('MERCHANT_UPDATE'); flush(2)
+    assert(shown(), 'goods that load late open it'); closeVendor()
+    assert(not shown())
+    C[-1].items[3] = {id = 5140, n = 2}
+    openBank(); assert(shown(), 'bank has a missing item'); closeBank()
+end)
+
 local passed, failed = 0, {}
 for _, name in ipairs(order) do
     timers, cursor, cursorItem, moveDelay, pendingMoves = {}, nil, nil, false, {}
