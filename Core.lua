@@ -19,7 +19,7 @@ local addonName, ns = ...
 -- Each character has its own list, settings and what the bank held at the last visit
 -- (NgcFarmDB.modules.restocker.chars["First-Surname"] / ["Name-Realm"], the NgcFarm module pattern);
 -- only the window position is kept for the account.
-local R = {VERSION = '1.2.1'}
+local R = {VERSION = '1.2.2'}
 ns.R = R
 _G.NgcFarmRestocker = R
 
@@ -724,7 +724,7 @@ end
 ---------------------------------------------------------------------------------------------
 -- Buy at the open vendor: only from the click on Buy (the page or the window).
 ---------------------------------------------------------------------------------------------
-function R.BuyMissing()
+function R.BuyPlan()
     if not R.UseVendor() then return false, 'Turn on Buy at vendors first.' end
     if not R.merchantOpen then return false, 'Talk to a vendor first.' end
     if #R.Items() == 0 then return false, 'Your list is empty.' end
@@ -737,6 +737,12 @@ function R.BuyMissing()
         for _, row in ipairs(plan.rows) do if row.need > 0 and row.notes[1] then why = R.NoteText(row.notes[1]) .. ': ' .. R.ItemLabel(row.id); break end end
         return false, why or (plan.missing == 0 and 'Everything is stocked.' or 'Nothing to buy here.')
     end
+    return plan
+end
+function R.BuyMissing()
+    local plan, why = R.BuyPlan()
+    if not plan then return false, why end
+    local bags = plan.bags
     local res = {moved = {}, notes = {}, expect = {}, bought = {}, kind = 'buy', cost = plan.cost, at = now()}
     for _, row in ipairs(plan.rows) do
         if row.buy > 0 then

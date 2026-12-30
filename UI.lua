@@ -141,12 +141,12 @@ function UI.VendorCell(row)
 end
 local function vendorTip(row)
     local o = row and row.offer
-    if not R.merchantOpen then return 'Vendor', {'Talk to a vendor to see what it sells of your list.'} end
+    if not R.merchantOpen then return 'Vendor', {'Talk to a vendor to check availability.'} end
     if not o then return 'Vendor', {'This vendor does not sell it.'} end
     local lines = {('Price: %s for %d.'):format(R.MoneyText(o.price), o.bundle),
         o.available >= 0 and ('In stock: %d.'):format(o.available * o.bundle) or 'Unlimited stock.'}
-    if row.buy > 0 then lines[#lines + 1] = ('Buy buys %d for %s.'):format(row.buy, R.MoneyText(row.cost)) end
-    if (row.bank or 0) > 0 then lines[#lines + 1] = ('Your bank has %d (shown only: Buy missing does not wait for it).'):format(row.bank) end
+    if row.buy > 0 then lines[#lines + 1] = ('Planned purchase: %d for %s.'):format(row.buy, R.MoneyText(row.cost)) end
+    if (row.bank or 0) > 0 then lines[#lines + 1] = ('Bank: %d. Buy missing counts only items in your bags.'):format(row.bank) end
     for _, n in ipairs(row.notes) do lines[#lines + 1] = {R.NoteText(n) .. '.', warn = true} end
     if o.bundle > 1 then lines[#lines + 1] = 'Sold in bundles: the last one may go a little over the target.' end
     return 'Vendor', lines
@@ -338,11 +338,16 @@ local function lastText()
     return s
 end
 UI.LastText = lastText
+local function appendPreview(lines, items)
+    for i = 1, math.min(5, #items) do lines[#lines + 1] = items[i] end
+    if #items > 5 then lines[#lines + 1] = {('… %d more'):format(#items - 5), note = true} end
+end
+
 local function lastTip()
     local last = R.last
     if not last then return 'Last result', {'Nothing taken or bought yet.'} end
-    local lines = R.ResultLines(last)
-    if not lines[1] then lines[1] = 'Nothing changed.' end
+    local lines = {lastText()}
+    appendPreview(lines, R.ResultLines(last))
     return 'Last result', lines
 end
 
@@ -404,19 +409,27 @@ function UI.Actions(plan)
 end
 local function takeTip()
     if not R.UseBank() then return 'Take from bank', {'Turn on Take from bank first.'} end
-    if not R.bankOpen then return 'Take from bank', {'Open your bank: the missing pieces move into your bags.'} end
-    return 'Take from bank', {'Moves the missing pieces from the bank into your bags, one stack at a time.'}
+    if #R.Items() == 0 then return 'Take from bank', {'Your list is empty.'} end
+    if R.bankRun then return 'Take from bank', {'Already taking items from the bank.'} end
+    if not R.bankOpen then
+        local auto = R.BankAuto() and R.Active()
+        return 'Take from bank', {auto and 'Open your bank to take missing items automatically.' or 'Open your bank, then click Take from bank.'}
+    end
+    return 'Take from bank', {'Moves missing items into your bags, one stack at a time.'}
 end
 local function buyTip()
-    if not R.UseVendor() then return 'Buy missing', {'Turn on Buy at vendors first.'} end
-    if not R.merchantOpen then return 'Buy missing', {'Talk to a vendor that sells items from your list.'} end
-    local plan = R.Plan()
-    local lines = {}
+    local plan, why = R.BuyPlan()
+    if not plan then return 'Buy missing', {{why, warn = true}} end
+    local lines = {('Click to buy %d %s for %s.'):format(plan.buyCount, plan.buyCount == 1 and 'unit' or 'units', R.MoneyText(plan.cost))}
+    local items, over = {}, false
     for _, row in ipairs(plan.rows) do
-        if row.buy > 0 then lines[#lines + 1] = ('%s: %d for %s'):format(R.ItemLabel(row.id), row.buy, R.MoneyText(row.cost)) end
+        if row.buy > 0 then
+            if row.buy > row.need then over = true end
+            items[#items + 1] = ('%s: %d for %s'):format(R.ItemLabel(row.id), row.buy, R.MoneyText(row.cost))
+        end
     end
-    if not lines[1] then lines[1] = 'Nothing this vendor can sell you now.' end
-    lines[#lines + 1] = 'Buys only when you click.'
+    if over then lines[#lines + 1] = {'Whole bundles will put some items above target.', warn = true} end
+    appendPreview(lines, items)
     return 'Buy missing', lines
 end
 UI.TakeTip, UI.BuyTip = takeTip, buyTip

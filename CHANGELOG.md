@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.2 — Tooltips (2026-12-30)
+- Purchase tips show total cost, bundle overruns and blockers first. Long plans and results use a short preview. Bank tips reflect automatic or manual transfers.
+
 ## 1.2.1 (2026-12-27)
 - The Restocker window no longer opens at a bank or vendor that has none of the items you are missing
   (sold out counts as not having it).

@@ -471,6 +471,20 @@ test('bank tabs (C_Bank) and Reagent Bank', function()
     Enum.BankType, C_Bank = nil, nil
 end)
 
+test('Buy tooltip keeps a long plan short and reports the same block as a click', function()
+    load()
+    local _, lines = R.UI.BuyTip()
+    local ok, why = R.BuyMissing()
+    assert(not ok and lines[1].warn and lines[1][1] == why)
+    local original = R.BuyPlan
+    local plan = {rows = {}, buyCount = 30, cost = 300}
+    for i = 1, 30 do plan.rows[i] = {id = 5140, need = 1, buy = 1, cost = 10} end
+    R.BuyPlan = function() return plan end
+    _, lines = R.UI.BuyTip()
+    R.BuyPlan = original
+    assert(#lines == 7 and lines[7][1]:find('25 more', 1, true))
+end)
+
 test('vendor: plan, bundles, stock, gold, space, currency, not sold', function()
     NgcFarmDB = {}; money = 100000; bought = {}
     std({[1] = {id = 5140, n = 4}})
@@ -487,6 +501,9 @@ test('vendor: plan, bundles, stock, gold, space, currency, not sold', function()
     assert(d.buy == 1 and d.note == 'stock')
     assert(e.buy == 0 and e.note == 'currency')
     assert(plan.buyCount == 27 and plan.cost == 650)
+    local _, lines = R.UI.BuyTip()
+    assert(lines[1]:find('27 units for ' .. R.MoneyText(650), 1, true))
+    assert(lines[2].warn and lines[2][1]:find('bundles', 1, true))
     assert(#bought == 0, 'nothing bought without a click')
     chat = {}
     assert(R.BuyMissing() == true)
